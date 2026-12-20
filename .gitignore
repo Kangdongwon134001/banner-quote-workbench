@@ -1,0 +1,7 @@
+node_modules/
+.local/
+artifacts/
+*.log
+.hallmark/
+references/
+report/
