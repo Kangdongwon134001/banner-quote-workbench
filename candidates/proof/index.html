@@ -1,0 +1,14 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시안 승인실</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><strong>시안 승인실</strong><small>시안 검토 · 후보 3</small></header>
+<main><section class="intro"><h1 id="title">시안 검토와 승인</h1><p class="muted" id="subtitle">작업 버전별 의견과 승인 결과를 관리합니다.</p></section>
+<div id="notice" class="notice" role="status"></div>
+<div id="admin" class="grid"><div class="stack">
+<section class="card"><h2>프로젝트 등록</h2><form id="project-form"><label class="field">프로젝트명<input name="title" maxlength="80" required></label><button class="primary">프로젝트 저장</button></form></section>
+<section class="card"><h2>시안 버전 등록</h2><form id="version-form"><label class="field">프로젝트<select name="projectId" required></select></label><label class="field">이미지(최대 3MB)<input id="file" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="primary">새 버전 저장</button></form>
+<div class="space"><button id="sample" type="button">샘플 프로젝트 만들기</button></div></section>
+</div><section class="card"><h2>프로젝트와 버전</h2><div id="projects"></div><div id="detail" class="space"></div></section></div>
+<section id="review" class="card" hidden><h2 id="review-title" tabindex="0"></h2><div id="review-image"></div>
+<p class="muted space">이미지를 눌러 의견 위치를 지정하세요.</p>
+<form id="comment-form" class="space"><label class="field">검토 의견<textarea name="message" maxlength="1000" required></textarea></label><button class="primary">의견 남기기</button></form>
+<div id="comments" class="space"></div><div class="row space"><button id="changes">수정 요청</button><button id="approve" class="primary">최종 승인</button></div></section>
+</main><script type="module" src="/app.mjs"></script></body></html>

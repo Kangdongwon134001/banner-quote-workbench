@@ -39,3 +39,14 @@ npm run test:browser
 ```
 
 브라우저 검증은 설치된 Google Chrome을 사용합니다. 원단 계산, 입력 오류, 고객용 견적, 판매 가격표 저장·적용, 버전 저장, 백업, 새로고침과 모바일 화면을 확인합니다. 조사 근거는 [사업 검토 기록](research/cycle.md)과 [상용 사업성 재검토](research/commercial-review.md)에 정리했습니다. `node research/economics.mjs`로 손익 모형을 다시 계산할 수 있습니다.
+
+후보 비교의 SQLite 시험에는 Node.js 24를 사용합니다. [후보 26단계 검토](research/candidate-review.md)에 장비 대여와 시안 승인 시제품, 비용 가정과 제외 근거를 정리했습니다.
+
+```sh
+npm run candidate:rental
+npm run candidate:proof
+npm run test:candidates
+npm run research:compare
+```
+
+후보 서버는 하나씩 실행합니다. 표시된 로컬 주소에서 시험할 수 있습니다. 두 서버를 동시에 실행하려면 `PORT`를 다르게 지정합니다. SQLite 자료는 각 후보의 `.local/`에 저장됩니다. 후보 서버는 로컬 검증용이며 상용 인증·업체별 권한을 제공하지 않습니다.
