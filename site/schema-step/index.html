@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101820"><meta name="description" content="SQLite에서 DB 변경 단계별 구·신버전 SQL과 교차 쓰기 결과를 확인하는 리허설 도구입니다.">
+  <title>스키마스텝 | DB 변경 리허설</title><link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"></head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></symbol>
+  </defs></svg>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="./" aria-label="스키마스텝 처음으로"><img src="./mark.svg" alt=""><b>스키마스텝</b><span>SchemaStep</span></a>
+    <div class="top-actions"><button id="importBtn" class="secondary"><svg aria-hidden="true"><use href="#upload"/></svg> 불러오기</button><button id="saveBtn" class="secondary"><svg aria-hidden="true"><use href="#download"/></svg> 설계 저장</button></div>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </div></header>
+  <main class="shell">
+    <div class="heading"><div><h1>DB 변경 리허설</h1><p>배포 단계별로 구·신버전 SQL을 실행하고 데이터가 일치하는지 확인합니다.</p></div>
+      <button id="runBtn" class="primary"><svg aria-hidden="true"><use href="#play"/></svg> 리허설 실행</button></div>
+    <section class="pipeline panel" aria-label="배포 단계별 검사 결과">
+      <div class="section-head"><div class="section-title"><svg aria-hidden="true"><use href="#layers"/></svg><h2>배포 단계</h2></div>
+        <div class="scenario"><label for="preset">시나리오</label><select id="preset"><option value="sync-gap">동기화 누락</option><option value="safe">단계 전환</option><option value="rename">즉시 이름 변경</option><option value="custom" disabled>사용자 수정</option></select></div></div>
+      <div class="pipeline-track" id="pipeline"></div>
+      <div class="run-note"><span id="runState" role="status">SQLite 준비 중</span><span id="engineInfo"></span></div>
+    </section>
+    <div class="workbench">
+      <section class="editor panel" aria-label="SQL 설계 편집">
+        <div class="section-head"><div class="section-title"><svg aria-hidden="true"><use href="#code"/></svg><h2>SQL 편집</h2></div><span class="muted">SQLite</span></div>
+        <div class="edit-tabs" role="group" aria-label="SQL 종류" id="editTabs"></div>
+        <div class="edit-content" id="editContent"></div>
+        <div class="editor-help">조회 결과는 <code>id</code>, <code>value</code> 열을 반환하고 쓰기 SQL은 <code>id = 1</code>의 값을 <code>검증값</code>으로 바꿔야 합니다.</div>
+      </section>
+      <section class="results panel" aria-label="실행 결과">
+        <div class="section-head"><div class="section-title"><svg aria-hidden="true"><use href="#layers"/></svg><h2>검사 결과</h2></div><button id="reportBtn" class="secondary compact"><svg aria-hidden="true"><use href="#download"/></svg> 결과 저장</button></div>
+        <div id="resultContent" class="result-content"><p class="muted">리허설을 실행하면 결과가 표시됩니다.</p></div>
+      </section>
+    </div>
+    <details class="method panel"><summary>검사 범위와 사용 방법</summary><p>초기 구버전 조회를 기준으로 확장, 이관, 정리 후의 조회 결과를 비교합니다. 이관 단계에서는 두 버전이 같은 행을 수정한 뒤 서로 읽는 결과도 검사합니다. 각 검사는 분리된 SQLite 사본에서 실행합니다.</p><p>SQL과 결과는 현재 탭의 임시 데이터입니다. 실제 운영 DB 연결, 잠금 시간, 동시 트랜잭션, PostgreSQL 문법은 검사하지 않습니다. 배포 전 해당 DB의 스테이징 환경에서도 검증하세요.</p></details>
+    <footer>스키마스텝 <span>브라우저 내 SQLite 리허설</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div><noscript>SQL 리허설에는 JavaScript가 필요합니다.</noscript>
+  <script type="module" src="./app.mjs"></script>
+</body></html>
