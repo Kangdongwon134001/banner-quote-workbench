@@ -59,7 +59,7 @@ try {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '백업 내보내기' }).click();
   const download = await downloadPromise;
-  assert.equal(download.suggestedFilename(), 'printfit-backup.json');
+  assert.equal(download.suggestedFilename(), 'banner-quote-backup.json');
   await download.saveAs('artifacts/backup.json');
   await page.reload();
   await page.getByRole('button', { name: '작업 내역' }).click();

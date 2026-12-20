@@ -69,7 +69,7 @@ const finishName = { none: '없음', eyelet: '타공', sewing: '재봉' };
 const nav = [ ['compose', '견적 작업실', 'quote'], ['history', '작업 내역', 'history'], ['materials', '원단 단가표', 'roll'] ];
 function shell(content) {
   const current = nav.find(n => n[0] === view)?.[1] ?? '';
-  return `<div class="shell"><aside class="sidebar"><div class="brand">${brand}<div><strong>프린트핏</strong><small>출력 견적 작업실</small></div></div>
+  return `<div class="shell"><aside class="sidebar"><div class="brand">${brand}<div><strong>현수막 견적실</strong><small>출력 견적 작업실</small></div></div>
     <nav class="nav" aria-label="작업 메뉴">${nav.map(([id, label, glyph]) => `<button type="button" data-action="nav" data-view="${id}" ${view === id ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('')}</nav>
     <div class="side-bottom"><p>자료 관리</p><button type="button" class="side-action" data-action="export">${icon('download')}백업 내보내기</button>
     <button type="button" class="side-action" data-action="import">${icon('upload')}백업 불러오기</button></div></aside>
@@ -232,7 +232,7 @@ function saveJob() {
 }
 function downloadBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(realStore, null, 2)], { type: 'application/json' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'printfit-backup.json'; link.click();
+  const link = document.createElement('a'); link.href = url; link.download = 'banner-quote-backup.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 document.addEventListener('input', event => {

@@ -1,8 +1,8 @@
-# 프린트핏
+# 현수막 견적실
 
 현수막 출력 작업의 원단 배치와 제작 원가를 계산하고 고객용 견적서를 출력하는 브라우저 MVP입니다. 초기 입력은 비어 있습니다. `예제로 시작`은 실제 작업과 분리된 임시 연습 공간을 엽니다.
 
-[과제 시연 사이트](https://kangdongwon134001.github.io/printfit-workbench/)
+[과제 시연 사이트](https://kangdongwon134001.github.io/banner-quote-workbench/)
 
 ## 실행
 
