@@ -50,6 +50,12 @@ export function cashflow(newPerMonth, months = 24, overrides = {}, { qualifiedPo
   });
 }
 
+// Monthly end-of-period cash flows, discounted at an effective annual rate.
+export function discountedValue(rows, annualRate) {
+  if (!Number.isFinite(annualRate) || annualRate <= -1) throw new Error('할인율을 확인해 주세요.');
+  return rows.reduce((sum, row) => sum + row.cash / (1 + annualRate) ** (row.month / 12), 0);
+}
+
 function report() {
   const scenarios = [
     ['획득비 제외', { extraAcquisition: 0 }],
@@ -75,7 +81,17 @@ function report() {
       cumulative60: rows[59].cumulative, peakDeficit60: rows[59].peakDeficit,
       paybackMonth: rows.find(r => r.cumulative >= 0)?.month ?? null };
   });
-  return { assumptions: defaults, scenarios, ramp, finitePool };
+  const stress = [
+    ['기준', {}], ['이탈률 8%', { churn: 0.08 }], ['추가 획득비 12만 원', { extraAcquisition: 120000 }],
+    ['지원 30분', { supportMinutes: 30 }], ['유지보수비 20% 증가', { maintenance: 420000 }]
+  ].map(([name, opts]) => {
+    const rows = cashflow(6, 60, opts), e = economics(opts);
+    return { name, breakEven: e.breakEven, maxCustomers: e.maxCustomers,
+      npv12: discountedValue(rows, 0.12), npv20: discountedValue(rows, 0.20),
+      paybackMonth: rows.find(r => r.cumulative >= 0)?.month ?? null,
+      firstCapacityBreach: rows.find(r => r.overCapacity)?.month ?? null };
+  });
+  return { assumptions: defaults, scenarios, ramp, finitePool, stress };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

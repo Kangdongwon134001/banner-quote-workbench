@@ -154,5 +154,52 @@
       "peakDeficit60": 8983060.721200299,
       "paybackMonth": null
     }
+  ],
+  "stress": [
+    {
+      "name": "기준",
+      "breakEven": 62,
+      "maxCustomers": 138,
+      "npv12": 792028.0025266524,
+      "npv20": -985593.1270969281,
+      "paybackMonth": 51,
+      "firstCapacityBreach": null
+    },
+    {
+      "name": "이탈률 8%",
+      "breakEven": 83,
+      "maxCustomers": 125,
+      "npv12": -12794766.503039904,
+      "npv20": -11915169.61708225,
+      "paybackMonth": null,
+      "firstCapacityBreach": null
+    },
+    {
+      "name": "추가 획득비 12만 원",
+      "breakEven": 89,
+      "maxCustomers": 138,
+      "npv12": -15619578.090566825,
+      "npv20": -15050356.116636934,
+      "paybackMonth": null,
+      "firstCapacityBreach": null
+    },
+    {
+      "name": "지원 30분",
+      "breakEven": 83,
+      "maxCustomers": 98,
+      "npv12": -8218730.009600493,
+      "npv20": -8423184.112182934,
+      "paybackMonth": null,
+      "firstCapacityBreach": 31
+    },
+    {
+      "name": "유지보수비 20% 증가",
+      "breakEven": 69,
+      "maxCustomers": 127,
+      "npv12": -2399117.6266859677,
+      "npv20": -3720408.1528408146,
+      "paybackMonth": 58,
+      "firstCapacityBreach": null
+    }
   ]
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { economics, cashflow } from '../research/economics.mjs';
+import { economics, cashflow, discountedValue } from '../research/economics.mjs';
 
 test('결제·획득·지원·고정비를 반영한 손익분기점을 계산한다', () => {
   const e = economics();
@@ -28,4 +28,9 @@ test('초기 획득과 결제비를 포함한 현금흐름과 인력 한도를 �
   assert.equal(limited[17].acquired, 0);
   assert.equal(limited.some(x => x.cumulative >= 0), false);
   assert.equal(cashflow(6, 1, {}, { conversion: 0 })[0].acquired, 0);
+  assert.equal(Math.round(discountedValue(rows, 0.12)), 792028);
+  assert.equal(Math.round(discountedValue(rows, 0.20)), -985593);
+  assert.equal(discountedValue(rows, 0), rows.at(-1).cumulative);
+  assert.equal(cashflow(6, 60, { supportMinutes: 30 }).find(x => x.overCapacity).month, 31);
+  assert.equal(cashflow(6, 60, { churn: 0.08 }).some(x => x.cumulative >= 0), false);
 });
