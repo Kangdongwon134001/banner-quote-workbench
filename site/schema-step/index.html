@@ -23,9 +23,13 @@
       <button id="runBtn" class="primary"><svg aria-hidden="true"><use href="#play"/></svg> 리허설 실행</button></div>
     <section class="pipeline panel" aria-label="배포 단계별 검사 결과">
       <div class="section-head"><div class="section-title"><svg aria-hidden="true"><use href="#layers"/></svg><h2>배포 단계</h2></div>
-        <div class="scenario"><label for="preset">시나리오</label><select id="preset"><option value="sync-gap">동기화 누락</option><option value="safe">단계 전환</option><option value="rename">즉시 이름 변경</option><option value="custom" disabled>사용자 수정</option></select></div></div>
+        <div class="scenario"><label for="preset">시나리오</label><select id="preset" aria-label="시나리오"><option value="sync-gap">동기화 누락</option><option value="safe">단계 전환</option><option value="rename">즉시 이름 변경</option><option value="custom" disabled>사용자 수정</option></select><button id="baselineBtn" class="secondary compact" disabled>비교 기준 고정</button></div></div>
       <div class="pipeline-track" id="pipeline"></div>
       <div class="run-note"><span id="runState" role="status">SQLite 준비 중</span><span id="engineInfo"></span></div>
+      <div id="comparison" class="comparison" hidden>
+        <div class="comparison-head"><h3>기준 실행과 비교</h3><button id="clearBaseline" class="secondary compact">기준 해제</button></div>
+        <div id="comparisonContent" aria-live="polite"></div>
+      </div>
     </section>
     <div class="workbench">
       <section class="editor panel" aria-label="SQL 설계 편집">

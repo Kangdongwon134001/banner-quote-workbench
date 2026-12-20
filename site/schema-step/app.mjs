@@ -1,8 +1,8 @@
-import {stages,preset,normalizeProject} from './engine.mjs';
+import {stages,preset,normalizeProject,compareRuns} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const labels={seed:'초기 데이터',expand:'확장',backfill:'이관',contract:'정리',old:'구버전',new:'신버전'};
 let project=preset(), presetName='sync-gap', editor='seed', selectedStage=2, selectedTest='oldNew';
-let result=null, executed=null, worker=null, dirty=false, timer, toastTimer;
+let result=null, executed=null, baseline=null, worker=null, dirty=false, timer, toastTimer;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const icon=(id)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS(s.namespaceURI,'use');s.setAttribute('aria-hidden','true');u.setAttribute('href',`#${id}`);s.append(u);return s;};
 const notify=msg=>{$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2800);};
@@ -14,7 +14,7 @@ function highlight(sql) {
     out+=`<span class="${cls}">${escape(t)}</span>`;last=m.index+t.length;
   }return out+escape(sql.slice(last))+'\n';
 }
-function markDirty(){dirty=true; $('runState').textContent='SQL이 변경되었습니다. 다시 실행하세요.';$('runState').className='stale'; presetName='custom';$('preset').value='custom';}
+function markDirty(){dirty=true; $('runState').textContent='SQL이 변경되었습니다. 다시 실행하세요.';$('runState').className='stale';$('baselineBtn').disabled=true;$('reportBtn').disabled=true; presetName='custom';$('preset').value='custom';}
 function codeEditor(key,label,large=false) {
   const wrapper=el('div','code-editor'+(large?' large':''));
   if(label) wrapper.append(el('div','code-label',label));
@@ -59,6 +59,33 @@ function evidence(test) {
   }
   table.append(tbody);box.append(table);if(rows.length>8)box.append(el('p','muted',`전체 ${rows.length}행 중 8행 표시`));return box;
 }
+function crossFlow(test) {
+  if(!['oldNew','newOld'].includes(test.key))return null;
+  const oldFirst=test.key==='oldNew', box=el('div','cross-flow');
+  box.setAttribute('aria-label','교차 쓰기 검사 흐름');
+  const steps=[oldFirst?'구버전 쓰기':'신버전 쓰기','공유 DB',oldFirst?'신버전 조회':'구버전 조회'];
+  steps.forEach((label,i)=>{
+    if(i)box.append(icon('arrow'));
+    box.append(el('span',i===2&&test.status==='fail'?'flow-fail':'',label));
+  });
+  return box;
+}
+function renderComparison() {
+  $('comparison').hidden=!baseline;
+  const c=$('comparisonContent');c.replaceChildren();
+  if(!baseline)return;
+  if(!result){c.append(el('p','muted','현재 실행 결과가 없습니다.'));return;}
+  const diff=compareRuns(baseline,result);
+  c.append(el('p','comparison-summary',`해결 ${diff.resolved}건 · 새 실패 ${diff.regressed}건 · 기타 변경 ${diff.changed}건`));
+  const list=el('div','comparison-list');
+  const status={pass:'통과',fail:'실패',skip:'중단'};
+  for(const stage of diff.stages)for(const change of stage.changes) {
+    const row=el('p',`comparison-row ${change.kind}`);
+    row.append(el('b','',stage.name+' · '+change.label),el('span','',`${status[change.from]} → ${status[change.to]}`));list.append(row);
+  }
+  if(!list.childElementCount)list.append(el('p','muted','검사 결과가 기준과 같습니다.'));
+  c.append(list);
+}
 function renderResult() {
   const c=$('resultContent');c.replaceChildren();
   if(!result){c.append(el('p','muted','리허설 결과를 기다리고 있습니다.'));return;}
@@ -76,13 +103,14 @@ function renderResult() {
     b.append(icon(t.status==='pass'?'check':'close'),el('span','',t.label),el('small','',t.error?'오류':t.status==='pass'?'일치':'불일치'));
     b.addEventListener('click',()=>{selectedTest=t.key;renderResult();});checks.append(b);
   }
-  c.append(checks,evidence(stage.tests.find(t=>t.key===selectedTest)));
+  const test=stage.tests.find(t=>t.key===selectedTest),flow=crossFlow(test);
+  c.append(checks);if(flow)c.append(flow);c.append(evidence(test));
 }
 function run() {
   if(worker)worker.terminate();clearTimeout(timer);const snapshot=structuredClone(project);
-  $('runBtn').disabled=true;$('runState').textContent='SQLite에서 검사 중';$('runState').className='';
+  $('runBtn').disabled=true;$('baselineBtn').disabled=true;$('reportBtn').disabled=true;$('runState').textContent='SQLite에서 검사 중';$('runState').className='';
   const finish=()=>{clearTimeout(timer);if(worker)worker.terminate();worker=null;$('runBtn').disabled=false;};
-  const fail=msg=>{finish();result=null;executed=null;$('reportBtn').disabled=true;renderPipeline();renderResult();$('runState').textContent=`실행 실패 · ${msg}`;$('runState').className='stale';notify('SQL을 확인하고 다시 실행하세요.');};
+  const fail=msg=>{finish();result=null;executed=null;$('reportBtn').disabled=true;$('baselineBtn').disabled=true;renderPipeline();renderResult();renderComparison();$('runState').textContent=`실행 실패 · ${msg}`;$('runState').className='stale';notify('SQL을 확인하고 다시 실행하세요.');};
   try {
     worker=new Worker('./worker.js');
     worker.onmessage=e=>{
@@ -92,7 +120,7 @@ function run() {
       const failures=result.stages.filter(s=>s.status==='fail').length;
       $('runState').textContent=dirty?'SQL이 변경되었습니다. 다시 실행하세요.':failures?`${failures}개 단계에서 불일치 또는 오류 발견`:'모든 필수 검사 통과';
       $('runState').className=dirty?'stale':failures?'issue':'success';$('engineInfo').textContent=`SQLite ${result.sqliteVersion}`;
-      $('reportBtn').disabled=false;renderPipeline();renderResult();finish();
+      $('reportBtn').disabled=dirty;$('baselineBtn').disabled=dirty;renderPipeline();renderResult();renderComparison();finish();
     };
     worker.onerror=()=>fail('SQLite 실행기를 불러오지 못했습니다.');
     timer=setTimeout(()=>fail('15초 실행 제한을 넘었습니다.'),15000);worker.postMessage(snapshot);
@@ -107,6 +135,11 @@ $('preset').addEventListener('change',()=>{
   presetName=$('preset').value;project=preset(presetName);dirty=false;editor='seed';renderEditor();run();
 });
 $('runBtn').addEventListener('click',run);
+$('baselineBtn').addEventListener('click',()=>{
+  if(!result||dirty)return;
+  baseline=structuredClone(result);$('baselineBtn').textContent='기준 갱신';renderComparison();notify('현재 실행 결과를 기준으로 고정했습니다.');
+});
+$('clearBaseline').addEventListener('click',()=>{baseline=null;$('baselineBtn').textContent='비교 기준 고정';renderComparison();});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!$('runBtn').disabled)run();}});
 $('saveBtn').addEventListener('click',()=>download('스키마스텝_설계.json',{format:'schema-step-v1',project}));
 $('reportBtn').disabled=true;$('reportBtn').addEventListener('click',()=>{if(result)download('스키마스텝_검사결과.json',{format:'schema-step-report-v1',project:executed,result});});

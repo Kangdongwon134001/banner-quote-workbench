@@ -73,6 +73,25 @@ function schema(db) {
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const message=e=>String(e?.message||e).slice(0,500);
+export function compareRuns(before,after) {
+  let resolved=0,regressed=0,changed=0;
+  const stages=after.stages.map((stage,i)=>{
+    const prior=before.stages[i], keys=new Set([...prior.tests.map(t=>t.key),...stage.tests.map(t=>t.key)]);
+    const changes=[];
+    for(const key of keys) {
+      const a=prior.tests.find(t=>t.key===key), b=stage.tests.find(t=>t.key===key);
+      if(JSON.stringify(a)===JSON.stringify(b)) continue;
+      const kind=a?.status==='fail'&&b?.status==='pass'?'resolved':a?.status==='pass'&&b?.status==='fail'?'regressed':'changed';
+      if(kind==='resolved')resolved++;else if(kind==='regressed')regressed++;else changed++;
+      changes.push({key,label:b?.label||a?.label,from:a?.status||'skip',to:b?.status||'skip',kind});
+    }
+    if(prior.error!==stage.error || (prior.status!==stage.status && !changes.length)) {
+      changed++;changes.push({key:'stage',label:'단계 실행',from:prior.status,to:stage.status,kind:'changed'});
+    }
+    return {name:stage.name,changes};
+  });
+  return {resolved,regressed,changed,stages};
+}
 export function runRehearsal(SQL, raw) {
   const p=normalizeProject(raw), db=open(SQL), output=[];
   let baseline;

@@ -16,7 +16,11 @@ try {
     assert.equal(await page.locator('.check.fail').count(),2);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.screenshot({path:`artifacts/schema-step/${viewport.width}.png`,fullPage:true});
+    await page.locator('#baselineBtn').click();
+    await page.getByText('해결 0건 · 새 실패 0건 · 기타 변경 0건').waitFor();
     await page.locator('#preset').selectOption('safe');await page.getByText('모든 필수 검사 통과').waitFor();
+    await page.getByText('해결 2건 · 새 실패 0건 · 기타 변경 0건').waitFor();
+    await page.locator('#clearBaseline').click();assert.equal(await page.locator('#comparison').isVisible(),false);
     assert.equal(await page.locator('.stage.pass').count(),4);
     await page.locator('#preset').selectOption('rename');await page.getByText('2개 단계에서 불일치 또는 오류 발견').waitFor();
     await page.locator('.stage').nth(1).click();assert.match(await page.locator('.error-text').innerText(),/no such column/);

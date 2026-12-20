@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import initSqlJs from 'sql.js';
-import {preset,runRehearsal,normalizeProject} from '../site/schema-step/engine.mjs';
+import {preset,runRehearsal,normalizeProject,compareRuns} from '../site/schema-step/engine.mjs';
 const SQL=await initSqlJs();
+
+test('pinned comparison identifies resolved and newly failing cross-version checks',()=>{
+  const gap=runRehearsal(SQL,preset('sync-gap')),safe=runRehearsal(SQL,preset('safe'));
+  assert.equal(compareRuns(gap,safe).resolved,2);
+  assert.equal(compareRuns(safe,gap).regressed,2);
+  assert.equal(compareRuns(gap,gap).changed,0);
+});
 
 test('sync gap is visible only when app versions exchange writes',()=>{
   const r=runRehearsal(SQL,preset('sync-gap'));

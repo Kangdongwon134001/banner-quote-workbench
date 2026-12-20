@@ -53,7 +53,7 @@ h3 { font-size:17px; letter-spacing:-.035em; }
 .section-head { padding:var(--space-4) var(--space-5); border-bottom:1px solid var(--line); }
 .muted,.scenario label,.run-note,.stage-desc,.editor-help,.code-label,.schema-label,footer { color:var(--muted); }
 .pipeline { padding:0; overflow:clip; }
-.scenario { gap:var(--space-2); font-size:13px; }
+.scenario { gap:var(--space-2); font-size:13px; flex-wrap:wrap; }
 select { border-color:var(--faint); background:var(--input); padding:var(--space-2) var(--space-7) var(--space-2) var(--space-2); font-size:14px; cursor:pointer; }
 .pipeline-track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-6); padding:var(--space-5) var(--space-5) var(--space-4); position:relative; background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px); background-size:32px 32px; }
 .stage { position:relative; text-align:left; display:grid; gap:var(--space-1); min-width:0; padding:var(--space-3) var(--space-4); background:var(--input); border:1px solid var(--border); border-radius:11px; color:var(--text); }
@@ -70,6 +70,13 @@ select { border-color:var(--faint); background:var(--input); padding:var(--space
 .stage-name { font-size:21px; letter-spacing:-.05em; }
 .stage-desc { font-size:13px; }
 .run-note { border-top:1px solid var(--line); padding:var(--space-2) var(--space-5); font-size:13px; }
+.comparison { border-top:1px solid var(--line); padding:var(--space-4) var(--space-5); }
+.comparison-head { display:flex; justify-content:space-between; align-items:center; gap:var(--space-2); }
+.comparison-summary { color:var(--accent); font-weight:700; margin:var(--space-2) 0; }
+.comparison-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-2); }
+.comparison-row { display:flex; justify-content:space-between; gap:var(--space-2); border-bottom:1px solid var(--line); padding:var(--space-2) 0; font-size:13px; }
+.comparison-row.regressed { color:var(--bad); }
+.comparison-row.resolved { color:var(--accent); }
 .success { color:var(--accent); } .issue,.stale { color:var(--bad); }
 .workbench { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); gap:var(--space-4); align-items:start; margin-top:var(--space-4); }
 .editor,.results { overflow:clip; }
@@ -111,6 +118,10 @@ code,pre { font-family:var(--mono); }
 .check.fail small { color:var(--bad); }
 .check.selected { border-color:var(--accent); background:var(--raised); }
 .check.fail.selected { border-color:var(--bad); }
+.cross-flow { display:flex; align-items:center; justify-content:space-between; gap:var(--space-1); padding:var(--space-2) var(--space-3); margin-bottom:var(--space-2); color:var(--muted); font-size:13px; }
+.cross-flow span { border:1px solid var(--border); border-radius:7px; padding:var(--space-1) var(--space-2); background:var(--input); }
+.cross-flow svg { width:16px; height:16px; fill:none; stroke:var(--faint); stroke-width:1.7; }
+.cross-flow .flow-fail { color:var(--bad); border-color:var(--bad); background:var(--bad-bg); }
 .evidence { border:1px solid var(--border); border-radius:10px; overflow:clip; background:var(--input); }
 .evidence-head { padding:var(--space-2) var(--space-3); border-bottom:1px solid var(--line); }
 .evidence-head h3 { font-size:15px; }
@@ -135,6 +146,7 @@ footer { margin-top:var(--space-4); font-size:13px; font-weight:700; } footer sp
   .section-head { padding:var(--space-3); } .pipeline-track { grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--space-3); gap:var(--space-2); }
   .stage:not(:last-child)::after { display:none; } .stage { padding:var(--space-2) var(--space-2); } .stage-name { font-size:18px; } .stage-desc { font-size:11px; }
   .scenario { gap:var(--space-1); } .scenario label { display:none; } .run-note { padding:var(--space-2) var(--space-3); font-size:11px; flex-wrap:wrap; }
+  .comparison-list { grid-template-columns:minmax(0,1fr); } .comparison { padding:var(--space-3); }
   .result-content,.edit-content { padding:var(--space-3); } .check { padding:var(--space-2) var(--space-1); font-size:12px; gap:var(--space-1); } .check small { font-size:10px; }
   .code-body { grid-template-columns:32px minmax(0,1fr); font-size:12px; } .line-numbers { padding:var(--space-3) var(--space-2); }
 }
