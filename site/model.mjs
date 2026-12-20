@@ -1,3 +1,4 @@
+import { priceTariff } from './pricing.mjs';
 const EPS = 1e-9;
 const number = (value, name, min, max, integer = false) => {
   if (value === '' || value === null || value === undefined) throw new Error(`${name}을(를) 입력해 주세요.`);
@@ -51,7 +52,9 @@ export function calculateQuote(draft, inputMaterial) {
   const material = validateMaterial(inputMaterial);
   if (!Array.isArray(draft?.lines) || !draft.lines.length || draft.lines.length > 20) throw new Error('규격은 1~20개까지 입력할 수 있습니다.');
   const labor = number(draft.labor, '작업비', 0, 100000000);
-  const margin = number(draft.margin, '목표 이익률', 0, 95);
+  const mode = draft.priceMode ?? 'cost';
+  if (!['cost', 'tariff'].includes(mode)) throw new Error('가격 계산 방식을 확인해 주세요.');
+  const margin = mode === 'cost' ? number(draft.margin, '목표 이익률', 0, 95) : 0;
   const vatRate = number(draft.vatRate, '부가세율', 0, 100);
   const rows = draft.lines.map((line, index) => {
     if (!['none', 'eyelet', 'sewing'].includes(line.finish)) throw new Error(`${index + 1}번 후가공을 확인해 주세요.`);
@@ -63,11 +66,13 @@ export function calculateQuote(draft, inputMaterial) {
   });
   const sum = key => rows.reduce((total, row) => total + row[key], 0);
   const materialCost = sum('materialCost'), inkCost = sum('inkCost'), finishCost = sum('finishCost');
-  const cost = materialCost + inkCost + finishCost + labor;
-  const supply = ceil(cost / (1 - margin / 100));
+  const tariff = mode === 'tariff' ? priceTariff(rows, draft.tariff, vatRate) : null;
+  const deliveryCost = tariff?.deliveryCost ?? 0;
+  const cost = materialCost + inkCost + finishCost + labor + deliveryCost;
+  const supply = tariff?.supply ?? ceil(cost / (1 - margin / 100));
   if (!Number.isSafeInteger(supply) || supply > 1e12) throw new Error('견적 금액이 계산 한도를 넘었습니다.');
-  const tax = Math.round(supply * vatRate / 100);
-  return { rows, materialCost, inkCost, finishCost, labor, cost, margin, supply, tax, total: supply + tax,
+  const tax = tariff?.tax ?? Math.round(supply * vatRate / 100);
+  return { rows, materialCost, inkCost, finishCost, labor, deliveryCost, cost, margin, supply, tax, total: supply + tax, tariff,
     profit: supply - cost, printArea: sum('printArea'), rollArea: sum('rollArea'), wasteArea: sum('wasteArea'),
     length: sum('length') };
 }

@@ -1,0 +1,158 @@
+{
+  "assumptions": {
+    "price": 22000,
+    "vat": 0.1,
+    "cardRate": 0.034,
+    "setupPrice": 0,
+    "supportMinutes": 20,
+    "laborPerHour": 15000,
+    "churn": 0.05,
+    "onboardingHours": 1.5,
+    "extraAcquisition": 60000,
+    "infrastructure": 100000,
+    "promotion": 150000,
+    "maintenance": 350000,
+    "pgJoin": 220000,
+    "pgAnnual": 110000,
+    "capacityHours": 80
+  },
+  "scenarios": [
+    {
+      "name": "획득비 제외",
+      "fixed": 627500,
+      "contribution": 13127,
+      "breakEven": 48,
+      "maxCustomers": 138,
+      "profit50": 28850,
+      "profit100": 685200
+    },
+    {
+      "name": "기준",
+      "fixed": 627500,
+      "contribution": 10127,
+      "breakEven": 62,
+      "maxCustomers": 138,
+      "profit50": -121150,
+      "profit100": 385200
+    },
+    {
+      "name": "지원 증가",
+      "fixed": 627500,
+      "contribution": 5127,
+      "breakEven": 123,
+      "maxCustomers": 76,
+      "profit50": -371150,
+      "profit100": -114800
+    },
+    {
+      "name": "보수",
+      "fixed": 627500,
+      "contribution": 127,
+      "breakEven": 4941,
+      "maxCustomers": 52,
+      "profit50": -621150,
+      "profit100": -614800
+    },
+    {
+      "name": "낙관",
+      "fixed": 627500,
+      "contribution": 14277,
+      "breakEven": 44,
+      "maxCustomers": 267,
+      "profit50": 86350,
+      "profit100": 800200
+    },
+    {
+      "name": "초기 설정비 99,000원 가정",
+      "fixed": 627500,
+      "contribution": 14458.7,
+      "breakEven": 44,
+      "maxCustomers": 138,
+      "profit50": 95435,
+      "profit100": 818370
+    }
+  ],
+  "ramp": [
+    {
+      "newPerMonth": 5,
+      "active12": 45.9639912337363,
+      "cash12": -357421.19693679025,
+      "cumulative12": -7824097.258200986,
+      "peakDeficit60": 9799923.227348479,
+      "firstPositiveMonth": 26,
+      "paybackMonth": null,
+      "hours12": 46.15466374457877,
+      "firstCapacityBreach": null
+    },
+    {
+      "newPerMonth": 6,
+      "active12": 55.15678948048354,
+      "cash12": -308905.43632414856,
+      "cumulative12": -7882916.709841184,
+      "peakDeficit60": 8983060.721200299,
+      "firstPositiveMonth": 20,
+      "paybackMonth": 51,
+      "hours12": 50.718929826827846,
+      "firstCapacityBreach": null
+    },
+    {
+      "newPerMonth": 8,
+      "active12": 73.54238597397807,
+      "cash12": -211873.91509886459,
+      "cumulative12": -8000555.6131215785,
+      "peakDeficit60": 8388687.098800113,
+      "firstPositiveMonth": 16,
+      "paybackMonth": 37,
+      "hours12": 59.847461991326014,
+      "firstCapacityBreach": 36
+    },
+    {
+      "newPerMonth": 10,
+      "active12": 91.9279824674726,
+      "cash12": -114842.3938735805,
+      "cumulative12": -8118194.5164019745,
+      "peakDeficit60": 8266024.790581876,
+      "firstPositiveMonth": 14,
+      "paybackMonth": 31,
+      "hours12": 68.9759941558242,
+      "firstCapacityBreach": 20
+    },
+    {
+      "newPerMonth": 20,
+      "active12": 183.8559649349452,
+      "cash12": 370315.212252839,
+      "cumulative12": -8706389.032803945,
+      "peakDeficit60": 9322409.13579699,
+      "firstPositiveMonth": 10,
+      "paybackMonth": 21,
+      "hours12": 114.61865497831506,
+      "firstCapacityBreach": 5
+    }
+  ],
+  "finitePool": [
+    {
+      "qualifiedPool": 1000,
+      "conversion": 0.05,
+      "acquired60": 50,
+      "cumulative60": -27442084.66399898,
+      "peakDeficit60": 27442084.66399898,
+      "paybackMonth": null
+    },
+    {
+      "qualifiedPool": 1000,
+      "conversion": 0.1,
+      "acquired60": 100,
+      "cumulative60": -18539661.311039925,
+      "peakDeficit60": 18539661.311039925,
+      "paybackMonth": null
+    },
+    {
+      "qualifiedPool": 1000,
+      "conversion": 0.2,
+      "acquired60": 200,
+      "cumulative60": -3042519.356092551,
+      "peakDeficit60": 8983060.721200299,
+      "paybackMonth": null
+    }
+  ]
+}

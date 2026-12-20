@@ -1,4 +1,5 @@
 import { calculateQuote, validateMaterial, formatWon, formatArea } from './model.mjs';
+import { blankTariff, priceTariff } from './pricing.mjs';
 
 const $ = selector => document.querySelector(selector);
 const app = $('#app'), editor = $('#editor'), preview = $('#preview');
@@ -26,8 +27,8 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">$
 const brand = `<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M10 10h23a7 7 0 0 1 7 7v17a5 5 0 0 1-5 5H15a7 7 0 0 1-7-7V17a7 7 0 0 1 7-7z"/><path d="M15 10a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7m7-22h18M15 17v15m12-9h8m-8 5h8m-8 5h5"/></svg>`;
 const button = (action, label, glyph = '', cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${glyph ? icon(glyph) : ''}${label}</button>`;
 const blankLine = () => ({ width: '', height: '', qty: '1', finish: 'none', rotate: false });
-const blankDraft = () => ({ title: '', materialId: '', material: null, lines: [blankLine()], edge: '0', gap: '0', lead: '0', labor: '', margin: '', vatRate: '10', seriesId: null });
-const emptyStore = () => ({ version: 1, materials: [], jobs: [] });
+const blankDraft = () => ({ title: '', materialId: '', material: null, lines: [blankLine()], edge: '0', gap: '0', lead: '0', labor: '', margin: '', vatRate: '10', priceMode: 'cost', tariff: blankTariff(), quoteInfo: {}, seriesId: null });
+const emptyStore = () => ({ version: 1, materials: [], jobs: [], tariffs: [] });
 let storageIssue = false;
 function readStore() {
   try {
@@ -44,14 +45,26 @@ function validateStore(value) {
     return clean;
   });
   if (new Set(materials.map(m => m.id)).size !== materials.length) throw new Error('원단 ID가 중복되었습니다.');
+  const tariffs = value.tariffs ?? [];
+  if (!Array.isArray(tariffs) || tariffs.length > 100) throw new Error('가격표 형식을 확인해 주세요.');
+  for (const t of tariffs) {
+    if (!t || typeof t.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(t.id) || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60
+      || t.vatRate == null || t.vatRate === '' || !Number.isFinite(Number(t.vatRate)) || Number(t.vatRate) < 0 || Number(t.vatRate) > 100)
+      throw new Error('가격표 형식을 확인해 주세요.');
+    priceTariff([], t.tariff, Number(t.vatRate));
+  }
+  if (new Set(tariffs.map(t => t.id)).size !== tariffs.length) throw new Error('가격표 ID가 중복되었습니다.');
   const jobs = value.jobs.map(j => {
     if (!j || typeof j.id !== 'string' || typeof j.seriesId !== 'string' || !Number.isInteger(j.revision) || j.revision < 1
       || typeof j.draft?.title !== 'string' || !j.draft.title.trim() || j.draft.title.length > 80 || !Number.isFinite(Date.parse(j.savedAt)))
       throw new Error('견적 기록 형식을 확인해 주세요.');
+    if (j.draft.quoteInfo != null && (typeof j.draft.quoteInfo !== 'object' || Array.isArray(j.draft.quoteInfo)
+      || Object.values(j.draft.quoteInfo).some(v => typeof v !== 'string' || v.length > 80)))
+      throw new Error('견적서 발행 정보 형식을 확인해 주세요.');
     calculateQuote(j.draft, j.draft.material);
     return j;
   });
-  return { version: 1, materials, jobs };
+  return { version: 1, materials, jobs, tariffs };
 }
 let realStore = readStore(), demoStore = null, demo = false, draft = blankDraft(), priorDraft = null;
 let view = 'compose', previewLine = 0, query = '', noticeTimer;
@@ -66,7 +79,7 @@ function persist() {
   catch { storageIssue = true; notify('저장 공간을 확인해 주세요. 백업 파일을 내려받을 수 있어요.'); }
 }
 const finishName = { none: '없음', eyelet: '타공', sewing: '재봉' };
-const nav = [ ['compose', '견적 작업실', 'quote'], ['history', '작업 내역', 'history'], ['materials', '원단 단가표', 'roll'] ];
+const nav = [ ['compose', '견적 작업실', 'quote'], ['history', '작업 내역', 'history'], ['materials', '원단 단가표', 'roll'], ['tariffs', '판매 가격표', 'ruler'] ];
 function shell(content) {
   const current = nav.find(n => n[0] === view)?.[1] ?? '';
   return `<div class="shell"><aside class="sidebar"><div class="brand">${brand}<div><strong>현수막 견적실</strong><small>출력 견적 작업실</small></div></div>
@@ -96,6 +109,34 @@ function lineBlock(line, index) {
     <div class="field"><label for="finish-${index}">후가공</label><select id="finish-${index}" data-line="${index}" data-line-field="finish">${Object.entries(finishName).map(([key, label]) => `<option value="${key}" ${line.finish === key ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
     <label class="check"><input type="checkbox" data-line="${index}" data-line-field="rotate" ${line.rotate ? 'checked' : ''}>규격 회전 허용</label></section>`;
 }
+function tariffFields() {
+  const t = draft.tariff ??= blankTariff();
+  const input = (label, key, unit = '', step = 'any') => `<div class="field"><label for="price-${key}">${label}</label><div class="with-unit"><input id="price-${key}" data-price="${key}" type="number" min="0" step="${step}" value="${escape(t[key])}">${unit ? `<span class="unit">${unit}</span>` : ''}</div></div>`;
+  const select = (label, key, values) => `<div class="field"><label for="price-${key}">${label}</label><select id="price-${key}" data-price="${key}">${Object.entries(values).map(([v, l]) => `<option value="${v}" ${t[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const fixed = t.fixed.map((f, i) => `<div class="line-block"><div class="line-title"><h3>고정가 ${i + 1}</h3>${button('remove-fixed', '삭제', 'trash', 'small ghost', `data-index="${i}"`)}</div><div class="fields-three">${[['가로', 'width', 'mm'], ['세로', 'height', 'mm'], ['장당 판매가', 'unit', '원']].map(([label, k, unit]) => `<div class="field"><label for="fixed-${i}-${k}">${label}</label><div class="with-unit"><input id="fixed-${i}-${k}" type="number" min="0" step="any" data-fixed="${i}" data-fixed-key="${k}" value="${escape(f[k])}"><span class="unit">${unit}</span></div></div>`).join('')}</div><div class="field"><label for="fixed-${i}-finish">후가공</label><select id="fixed-${i}-finish" data-fixed="${i}" data-fixed-key="finish">${Object.entries(finishName).map(([k, label]) => `<option value="${k}" ${f.finish === k ? 'selected' : ''}>${label}</option>`).join('')}</select></div></div>`).join('');
+  return `<div class="stack tariff-fields">
+    <div class="field"><label for="saved-tariff">저장한 판매 가격표</label><div class="field-row"><select id="saved-tariff" data-tariff-select><option value="">가격표 선택</option>${(store().tariffs ?? []).map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select>${button('save-pricebook', '저장', 'save', 'small')}</div></div>
+    ${select('가격 공식', 'method', { base: '기본료 + 초과 면적 단가', threshold: '기준 면적 이하 기본료, 초과 시 전체 면적 단가' })}
+    ${select('최소·올림 적용', 'scope', { sheet: '장마다 적용', batch: '같은 규격의 수량을 합쳐 적용' })}
+    ${select('표시 가격 기준', 'basis', { supply: '부가세 별도', inclusive: '부가세 포함' })}
+    <div class="fields-two">${input('기준 면적', 'minArea', '㎡')}${input('면적 올림 단위 (0은 없음)', 'step', '㎡')}</div>
+    <div class="fields-two">${input('기본료', 'base', '원')}${input('면적 단가', 'rate', '원/㎡')}</div>
+    <div class="fields-two">${input('타공 추가료', 'eyelet', '원')}${select('타공 기준', 'eyeletBasis', { sheet: '장당', area: '청구 면적당' })}</div>
+    <div class="fields-two">${input('재봉 추가료', 'sewing', '원')}${select('재봉 기준', 'sewingBasis', { sheet: '장당', area: '청구 면적당' })}</div>
+    <details><summary>규격 고정가와 배송</summary><div class="stack">${fixed}${button('add-fixed', '고정가 추가', 'plus', 'small', t.fixed.length >= 20 ? 'disabled' : '')}
+    <p class="help">고정가는 규격과 후가공이 모두 일치하면 장당 최종 판매가로 적용합니다.</p>
+    <div class="fields-two">${input('배송 청구액', 'shipping', '원')}${input('무료 배송 기준 (0은 미적용)', 'shippingFreeAt', '원')}</div>
+    ${input('실제 배송 원가 (부가세 별도)', 'deliveryCost', '원')}</div></details>
+    <p class="help">같은 규격을 한 줄에 모아 입력하세요. 배송 청구액은 주문당 한 번 적용하고 무료 배송 기준은 상품 소계에 적용해요.</p></div>`;
+}
+function quoteInfoFields() {
+  const info = draft.quoteInfo ??= {};
+  return `<details><summary>견적서 발행 정보</summary><div class="stack">${[
+    ['공급 업체', 'supplier', 'text'], ['받는 분 또는 업체', 'recipient', 'text'],
+    ['연락처', 'contact', 'text'], ['견적 유효기간', 'validUntil', 'date']
+  ].map(([label, key, type]) => `<div class="field"><label for="info-${key}">${label}</label><input id="info-${key}" data-info="${key}" type="${type}" maxlength="80" value="${escape(info[key] ?? '')}"></div>`).join('')}
+  <p class="help">입력한 정보는 고객용 견적서와 저장 기록에 표시돼요.</p></div></details>`;
+}
 function compose() {
   const materials = store().materials;
   const hasSnapshot = draft.material && !materials.some(m => m.id === draft.materialId);
@@ -114,11 +155,14 @@ function compose() {
     ${field('장 사이 간격', 'gap', draft.gap, 'mm', 'type="number" min="0" max="5000" step="1"')}
     ${field('시작·끝 여유', 'lead', draft.lead, 'mm', 'type="number" min="0" max="5000" step="1"')}</div>
     <p class="help">양쪽 여백은 좌우 각각, 시작·끝 여유는 앞뒤 각각 적용해요. 규격별로 따로 배치합니다.</p></div></details>
-    <div class="divider"></div><div class="fields-two">
+    <div class="divider"></div><div class="field"><label for="price-mode">가격 계산 방식</label><select id="price-mode" data-field="priceMode"><option value="cost" ${(draft.priceMode ?? 'cost') === 'cost' ? 'selected' : ''}>원가와 목표 이익률</option><option value="tariff" ${draft.priceMode === 'tariff' ? 'selected' : ''}>업체 판매 가격표</option></select></div>
+    ${draft.priceMode === 'tariff' ? tariffFields() : ''}
+    <div class="fields-two">
     ${field('작업비', 'labor', draft.labor, '원', 'type="number" min="0" max="100000000" step="1" placeholder="직접 입력"')}
-    ${field('목표 이익률', 'margin', draft.margin, '%', 'type="number" min="0" max="95" step="any" placeholder="직접 입력"')}</div>
+    ${draft.priceMode === 'tariff' ? '' : field('목표 이익률', 'margin', draft.margin, '%', 'type="number" min="0" max="95" step="any" placeholder="직접 입력"')}</div>
     ${field('부가세율', 'vatRate', draft.vatRate, '%', 'type="number" min="0" max="100" step="any"')}
-    <p class="help">이익률은 공급가 대비 이익 기준입니다. 과세 여부에 맞게 세율을 확인하세요.</p>
+    <p class="help">${draft.priceMode === 'tariff' ? '판매 가격표와 제작 원가를 비교해 차익을 확인합니다.' : '이익률은 공급가 대비 제작 차익 기준입니다.'} 작업비에 인건비·전기료·장비비를 반영하고 세율을 확인하세요.</p>
+    ${quoteInfoFields()}
     </div></section><section class="sheet"><div class="sheet-head"><h2><span class="section-number">02</span>배치와 견적</h2>${icon('ruler')}</div><div class="sheet-body" id="summary"></div></section></div>`;
 }
 function drawing(row, material) {
@@ -157,7 +201,8 @@ function updateSummary() {
     ${drawing(row, draft.material)}<p class="drawing-caption">${row.qty > 16 ? '앞 16장 배치 미리보기' : '규격별 배치 미리보기'}${row.rotated ? ' (회전 적용)' : ''}</p>
     <div class="measures"><div><small>원단 길이</small><strong>${formatArea(result.length / 1000)} m</strong></div>
     <div><small>사용 면적</small><strong>${formatArea(result.rollArea)} ㎡</strong></div><div><small>잔여 면적</small><strong>${formatArea(result.wasteArea)} ㎡</strong></div></div>
-    <dl class="costs">${[['원단비', result.materialCost], ['잉크비', result.inkCost], ['후가공비', result.finishCost], ['작업비', result.labor], ['예상 이익', result.profit], ['부가세', result.tax]].map(([label, amount]) => `<div><dt>${label}</dt><dd>${formatWon(amount)}</dd></div>`).join('')}</dl>
+    <dl class="costs">${[['원단비', result.materialCost], ['잉크비', result.inkCost], ['후가공비', result.finishCost], ['작업비', result.labor], ...(result.tariff ? [['배송 원가', result.deliveryCost]] : []), ['제작 차익', result.profit], ['부가세', result.tax]].map(([label, amount]) => `<div><dt>${label}</dt><dd>${formatWon(amount)}</dd></div>`).join('')}</dl>
+    ${result.tariff ? `<p class="help">판매 가격표 기준 상품 ${formatWon(result.tariff.products)} · 배송 청구 ${formatWon(result.tariff.chargedShipping)} (입력한 가격 기준)</p>${result.profit < 0 ? '<p class="error" role="alert">판매 공급가가 제작 원가보다 낮습니다. 단가와 작업비를 확인하세요.</p>' : ''}` : ''}
     <div class="total"><small>고객 견적 합계</small><strong>${formatWon(result.total)}</strong></div>
     ${!canSave ? '<p class="empty-note">작업명을 입력하면 저장과 견적서 출력이 열려요.</p>' : ''}
     <div class="summary-actions">${button('preview-current', '견적서 보기', 'eye', '', canSave ? '' : 'disabled')}${button('save-job', '작업 저장', 'save', 'primary', canSave ? '' : 'disabled')}</div>
@@ -178,10 +223,28 @@ function materialView() {
   return head('원단 단가표', '업체에서 사용하는 원단과 후가공 단가를 관리하세요.', button('new-material', '원단 등록', 'plus', 'primary')) +
     `<section class="sheet"><div class="sheet-head"><h2>등록 원단</h2></div>${materials.length ? `<div class="list-sheet"><table><thead><tr><th>원단</th><th>폭</th><th>원단비 / ㎡</th><th>잉크비 / ㎡</th><th>타공 / 재봉</th><th>작업</th></tr></thead><tbody>${materials.map(m => `<tr><td>${escape(m.name)}</td><td>${escape(m.width)} mm</td><td>${formatWon(m.materialRate)}</td><td>${formatWon(m.inkRate)}</td><td>${formatWon(m.eyeletRate)} / ${formatWon(m.sewingRate)}</td><td><div class="actions">${button('edit-material', '수정', 'edit', 'small', `data-id="${escape(m.id)}"`)}${button('delete-material', '삭제', '', 'small danger', `data-id="${escape(m.id)}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">등록된 원단이 없어요. 실제 단가표를 먼저 등록하세요.</p>'}</section>`;
 }
+function tariffsView() {
+  const tariffs = store().tariffs ?? [];
+  return head('판매 가격표', '반복 사용하는 가격 공식과 규격별 고정가를 관리하세요.') +
+    `<section class="sheet"><div class="sheet-head"><h2>저장한 가격표</h2></div>${tariffs.length ? `<div class="list-sheet"><table><thead><tr><th>가격표</th><th>기준</th><th>작업</th></tr></thead><tbody>${tariffs.map(t => `<tr><td>${escape(t.name)}</td><td>${t.tariff.scope === 'batch' ? '동일 규격 합산' : '장별'} · VAT ${escape(t.vatRate)}%</td><td><div class="actions">${button('apply-pricebook', '견적에 적용', '', 'small', `data-id="${escape(t.id)}"`)}${button('delete-pricebook', '삭제', '', 'small danger', `data-id="${escape(t.id)}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">견적 작업실에서 업체 판매 가격표를 설정하고 저장하세요.</p>'}</section>`;
+}
 function render() {
-  app.innerHTML = shell(view === 'compose' ? compose() : view === 'history' ? historyView() : materialView());
+  app.innerHTML = shell(view === 'compose' ? compose() : view === 'history' ? historyView() : view === 'tariffs' ? tariffsView() : materialView());
   if (view === 'compose') updateSummary();
   if (view === 'history') historyRows();
+}
+function pricebookEditor() {
+  priceTariff([], draft.tariff, Number(draft.vatRate));
+  if (draft.vatRate === '' || !Number.isFinite(Number(draft.vatRate)) || Number(draft.vatRate) < 0 || Number(draft.vatRate) > 100)
+    throw new Error('부가세율을 확인해 주세요.');
+  editor.innerHTML = `<div class="dialog-head"><h2 id="editor-title">판매 가격표 저장</h2>${button('close-editor', '닫기', 'close', 'small ghost')}</div><form class="dialog-body stack" id="pricebook-form"><div class="field"><label for="pricebook-name">가격표 이름</label><input id="pricebook-name" name="name" maxlength="60" required></div><p class="error" id="pricebook-error" role="alert"></p><button class="btn primary" type="submit">가격표 저장</button></form>`;
+  editor.showModal();
+}
+function applyPricebook(id) {
+  const p = (store().tariffs ?? []).find(t => t.id === id);
+  if (!p) throw new Error('가격표를 찾지 못했어요.');
+  draft.priceMode = 'tariff'; draft.tariff = clone(p.tariff); draft.vatRate = p.vatRate;
+  view = 'compose'; render(); notify('가격표를 적용했어요.');
 }
 function materialEditor(id = null) {
   const existing = store().materials.find(m => m.id === id);
@@ -196,9 +259,12 @@ function materialEditor(id = null) {
   editor.showModal();
 }
 function quotePaper(d, result, revision = 1, savedAt = new Date()) {
+  const info = d.quoteInfo ?? {};
+  const details = [['공급 업체', info.supplier], ['수신', info.recipient], ['연락처', info.contact], ['유효기간', info.validUntil]].filter(([, v]) => v);
   return `<article class="quote-paper"><h3>제작 견적서</h3><p>${escape(d.title)}</p><p class="help">${escape(new Date(savedAt).toLocaleDateString('ko-KR'))} · ${revision}차 견적</p>
+    ${details.length ? `<dl class="costs">${details.map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>` : ''}
     <div class="list-sheet"><table><thead><tr><th>규격</th><th>수량</th><th>후가공</th></tr></thead><tbody>${d.lines.map(l => `<tr><td>${escape(l.width)} × ${escape(l.height)} mm</td><td>${escape(l.qty)}장</td><td>${finishName[l.finish]}</td></tr>`).join('')}</tbody></table></div>
-    <div class="total"><small>공급가</small><strong>${formatWon(result.supply)}</strong></div><p>부가세 ${escape(d.vatRate)}% · ${formatWon(result.tax)}</p><div class="total"><small>합계</small><strong>${formatWon(result.total)}</strong></div></article>`;
+    ${result.tariff?.chargedShipping ? '<p class="help">배송 청구액이 합계에 포함되어 있습니다.</p>' : ''}<div class="total"><small>공급가</small><strong>${formatWon(result.supply)}</strong></div><p>부가세 ${escape(d.vatRate)}% · ${formatWon(result.tax)}</p><div class="total"><small>합계</small><strong>${formatWon(result.total)}</strong></div></article>`;
 }
 let printContent = '';
 function openPreview(d, revision = 1, savedAt = new Date()) {
@@ -241,7 +307,18 @@ document.addEventListener('input', event => {
     const key = el.dataset.field;
     if (key === 'materialId') { draft.materialId = el.value; draft.material = clone(store().materials.find(m => m.id === el.value) ?? null); previewLine = 0; }
     else draft[key] = el.value;
+    if (key === 'priceMode') { render(); return; }
     updateSummary();
+  } else if (el.matches('[data-price]')) {
+    draft.tariff[el.dataset.price] = el.value;
+    updateSummary();
+  } else if (el.matches('[data-fixed-key]')) {
+    draft.tariff.fixed[Number(el.dataset.fixed)][el.dataset.fixedKey] = el.value;
+    updateSummary();
+  } else if (el.matches('[data-info]')) {
+    (draft.quoteInfo ??= {})[el.dataset.info] = el.value;
+  } else if (el.matches('[data-tariff-select]')) {
+    if (el.value) applyPricebook(el.value);
   } else if (el.matches('[data-line-field]')) {
     const line = draft.lines[Number(el.dataset.line)];
     if (line) line[el.dataset.lineField] = el.type === 'checkbox' ? el.checked : el.value;
@@ -250,6 +327,19 @@ document.addEventListener('input', event => {
   else if (el.matches('[data-search]')) { query = el.value; historyRows(); }
 });
 document.addEventListener('submit', event => {
+  if (event.target.id === 'pricebook-form') {
+    event.preventDefault();
+    try {
+      const name = new FormData(event.target).get('name').trim();
+      const tariffs = store().tariffs ??= [];
+      if (!name || name.length > 60 || tariffs.length >= 100) throw new Error('이름과 저장 한도를 확인해 주세요.');
+      if (tariffs.some(t => t.name === name)) throw new Error('같은 이름의 가격표가 있습니다. 다른 이름을 입력하세요.');
+      priceTariff([], draft.tariff, Number(draft.vatRate));
+      tariffs.push({ id: uid(), name, tariff: clone(draft.tariff), vatRate: draft.vatRate });
+      persist(); editor.close(); render(); notify('판매 가격표를 저장했어요.');
+    } catch (error) { $('#pricebook-error').textContent = error.message; }
+    return;
+  }
   if (event.target.id !== 'material-form') return;
   event.preventDefault();
   const form = event.target, id = form.dataset.id, values = Object.fromEntries(new FormData(form));
@@ -283,10 +373,25 @@ document.addEventListener('click', event => {
     else if (action === 'new-material') materialEditor();
     else if (action === 'edit-material') materialEditor(id);
     else if (action === 'close-editor') editor.close();
+    else if (action === 'save-pricebook') pricebookEditor();
+    else if (action === 'apply-pricebook') applyPricebook(id);
+    else if (action === 'delete-pricebook') {
+      if (confirm('판매 가격표를 삭제할까요? 저장된 견적은 유지됩니다.')) {
+        store().tariffs = (store().tariffs ?? []).filter(t => t.id !== id); persist(); render();
+      }
+    }
     else if (action === 'close-preview') preview.close();
     else if (action === 'refresh-material') { draft.material = clone(store().materials.find(m => m.id === draft.materialId)); render(); notify('최신 단가를 적용했어요.'); }
     else if (action === 'add-line' && draft.lines.length < 20) { draft.lines.push(blankLine()); render(); }
     else if (action === 'remove-line' && draft.lines.length > 1) { draft.lines.splice(Number(el.dataset.index), 1); previewLine = 0; render(); }
+    else if (action === 'add-fixed' && draft.tariff.fixed.length < 20) {
+      draft.tariff.fixed.push({ width: '', height: '', finish: 'none', unit: '' }); render();
+      const details = $('.tariff-fields details'); if (details) details.open = true;
+    }
+    else if (action === 'remove-fixed') {
+      draft.tariff.fixed.splice(Number(el.dataset.index), 1); render();
+      const details = $('.tariff-fields details'); if (details) details.open = true;
+    }
     else if (action === 'save-job') saveJob();
     else if (action === 'preview-current') openPreview(draft, draft.seriesId ? Math.max(1, ...store().jobs.filter(j => j.seriesId === draft.seriesId).map(j => j.revision)) : 1);
     else if (action === 'new-job') { if (draft.title && !confirm('작성 중인 견적을 새 견적으로 바꿀까요?')) return; draft = blankDraft(); view = 'compose'; previewLine = 0; render(); }

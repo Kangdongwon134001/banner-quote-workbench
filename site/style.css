@@ -2,11 +2,11 @@
 /* Pre-emit critique: P5 H4 E4 S5 R5 V4 · weakest: hierarchy, balanced by the live roll drawing and quote total. */
 :root {
   color-scheme: light;
-  --paper: #f3f6fb; --surface: #ffffff; --surface-alt: #eaf0f9;
+  --paper: #f3f6fb; --surface: #fdfdff; --surface-alt: #eaf0f9;
   --ink: #142b4a; --ink-2: #304968; --muted: #536780;
   --line: #c9d5e5; --line-dark: #8da4c0; --blue: #2455a1;
   --blue-dark: #193d7c; --blue-soft: #e0ebff; --accent: #ae4526;
-  --danger: #a32c24; --focus: #1b56a9; --white: #ffffff;
+  --danger: #a32c24; --focus: #1b56a9; --white: #f2f6ff;
   --font: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --measure: ui-monospace, "Cascadia Mono", "SFMono-Regular", monospace;
 }
@@ -139,7 +139,7 @@ dialog::backdrop { background: var(--ink); opacity: .6; }
   .brand-mark { width: 34px; height: 34px; }
   .brand strong { font-size: 20px; }
   .brand small { font-size: 11px; }
-  .nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+  .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
   .nav button { justify-content: center; padding: 8px 4px; gap: 4px; font-size: 13px; }
   .nav .icon { width: 16px; height: 16px; }
   .side-bottom { display: none; }
@@ -154,9 +154,12 @@ dialog::backdrop { background: var(--ink); opacity: .6; }
   .field-row { align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   .nav .icon { display: none; }
   .nav button { white-space: nowrap; }
+}
+@media (max-width: 400px) {
+  .nav button { font-size: 12px; padding-inline: 2px; }
 }
 @media print {
   body { background: var(--surface); }

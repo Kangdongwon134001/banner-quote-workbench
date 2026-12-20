@@ -1,0 +1,57 @@
+[
+  {
+    "id": "15067209",
+    "region": "대전 동구",
+    "date": "2026-07-23",
+    "rows": 88,
+    "name_banner": 1,
+    "content_banner": 10,
+    "content_banner_production": 5,
+    "sha256": "877c7bafc43e8a1c88061471a9148f74f68fcd3d8a70a0471409658f80d27df1",
+    "encoding": "cp949"
+  },
+  {
+    "id": "3055405",
+    "region": "부산 금정구",
+    "date": "2026-03-18",
+    "rows": 81,
+    "name_banner": 1,
+    "content_banner": null,
+    "content_banner_production": null,
+    "sha256": "c214153a30c2d3c35149864f986265b7d6531608f990153df63f1d13d56ef2d4",
+    "encoding": "cp949"
+  },
+  {
+    "id": "3072017",
+    "region": "부산 기장군",
+    "date": "2026-07-21",
+    "rows": 50,
+    "name_banner": 1,
+    "content_banner": null,
+    "content_banner_production": null,
+    "sha256": "fe236f6c8d6e32ea1500093044d14abb79a240c21d8adf671b364b03d2277ff6",
+    "encoding": "cp949"
+  },
+  {
+    "id": "3039595",
+    "region": "부산 연제구",
+    "date": "2024-10-01",
+    "rows": 67,
+    "name_banner": 0,
+    "content_banner": null,
+    "content_banner_production": null,
+    "sha256": "c74f5fb460df83ed21ddcf8e68459fde627a79093c443b769e6ca89475ea2ff1",
+    "encoding": "cp949"
+  },
+  {
+    "id": "15061012",
+    "region": "인천 미추홀구",
+    "date": "2024-07-30",
+    "rows": 131,
+    "name_banner": 1,
+    "content_banner": null,
+    "content_banner_production": null,
+    "sha256": "18bc4df39457094bb829e290b4562b254df40c3a82a864acc452f72fc86d795c",
+    "encoding": "cp949"
+  }
+]
